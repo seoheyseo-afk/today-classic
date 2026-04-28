@@ -117,22 +117,11 @@ using (auth.jwt() ->> 'email' = 'seoheyseo@gmail.com');
 
 1. 이 폴더 내용을 GitHub 저장소 루트로 올립니다.
 2. GitHub 저장소 Settings > Pages에서 Source를 `GitHub Actions`로 설정합니다.
-3. 저장소 Secrets 또는 Variables에 Supabase 환경변수를 등록합니다.
+3. 저장소 Secrets에 Supabase 환경변수를 등록합니다.
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_ADMIN_EMAIL`
-4. GitHub Actions의 Build 단계에서 환경변수가 필요하면 workflow의 Build step에 `env`를 추가합니다.
-
-예:
-
-```yaml
-- name: Build
-  run: npm run build
-  env:
-    VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-    VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-    VITE_ADMIN_EMAIL: seoheyseo@gmail.com
-```
+4. `VITE_ADMIN_EMAIL`은 workflow에서 `seoheyseo@gmail.com`으로 고정해두었습니다.
+5. Secrets를 추가한 뒤 Actions에서 workflow를 다시 실행하면 독후감 기능이 연결된 빌드가 배포됩니다.
 
 ## 독후감 기능
 

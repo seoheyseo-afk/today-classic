@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { ADMIN_EMAIL, isAdminUser, isSupabaseConfigured, supabase, type ReviewRow } from "../lib/supabase";
+import { isAdminUser, isSupabaseConfigured, supabase, type ReviewRow } from "../lib/supabase";
 
 type ReviewCardProps = {
   bookId: string;
@@ -101,7 +101,7 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
     if (loginError) {
       setError("로그인에 실패했습니다.");
     } else if (!isAdminUser(data.user)) {
-      setError("관리자 이메일만 독후감을 수정할 수 있습니다.");
+      setError("관리자 계정만 독후감을 수정할 수 있습니다.");
     } else {
       setMessage("관리자로 로그인했습니다.");
       setEmail("");
@@ -210,7 +210,7 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
         <div className="admin-section">
           {isAdmin ? (
             <div className="admin-state">
-              <p className="muted-text">{ADMIN_EMAIL} 로그인 중</p>
+              <p className="muted-text">관리자로 로그인 중</p>
               <button className="text-button" type="button" onClick={handleSignOut}>
                 로그아웃
               </button>
@@ -222,7 +222,7 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
                 <input
                   type="email"
                   autoComplete="email"
-                  placeholder="관리자 이메일"
+                  placeholder="로그인 이메일"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                 />

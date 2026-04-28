@@ -23,7 +23,7 @@ npm run preview
 ```bash
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-public-anon-key
-VITE_ADMIN_EMAIL=your-admin-email@example.com
+VITE_ADMIN_USER_ID=00000000-0000-0000-0000-000000000000
 ```
 
 Supabase를 아직 연결하지 않아도 추천 기능은 동작합니다. 이 경우 독후감 저장과 관리자 로그인만 비활성 상태로 보입니다.
@@ -64,7 +64,7 @@ execute function public.set_reviews_updated_at();
 
 ## RLS 정책 설정 SQL
 
-관리자 이메일은 본인이 설정한 관리자 이메일 하나만 허용합니다. 아래 SQL의 `your-admin-email@example.com`을 실제 관리자 이메일로 바꿔 실행하세요.
+관리자는 Supabase Auth 사용자의 UID로 판별합니다. 아래 SQL의 `YOUR_ADMIN_USER_ID`를 실제 관리자 UID로 바꿔 실행하세요.
 
 ```sql
 alter table public.reviews enable row level security;
@@ -83,33 +83,34 @@ create policy "Only admin can insert reviews"
 on public.reviews
 for insert
 with check (
-  auth.jwt() ->> 'email' = 'your-admin-email@example.com'
+  auth.uid() = 'YOUR_ADMIN_USER_ID'::uuid
   and updated_by = auth.uid()
 );
 
 create policy "Only admin can update reviews"
 on public.reviews
 for update
-using (auth.jwt() ->> 'email' = 'your-admin-email@example.com')
+using (auth.uid() = 'YOUR_ADMIN_USER_ID'::uuid)
 with check (
-  auth.jwt() ->> 'email' = 'your-admin-email@example.com'
+  auth.uid() = 'YOUR_ADMIN_USER_ID'::uuid
   and updated_by = auth.uid()
 );
 
 create policy "Only admin can delete reviews"
 on public.reviews
 for delete
-using (auth.jwt() ->> 'email' = 'your-admin-email@example.com');
+using (auth.uid() = 'YOUR_ADMIN_USER_ID'::uuid);
 ```
 
-## 관리자 이메일 설정 방법
+## 관리자 계정 설정 방법
 
 1. Supabase Dashboard에서 Authentication을 엽니다.
-2. 관리자 이메일 계정을 생성하거나 초대합니다.
+2. 관리자 계정을 생성하거나 초대합니다.
 3. 해당 계정에 비밀번호를 설정합니다.
-4. 앱의 `.env`에 `VITE_ADMIN_EMAIL=your-admin-email@example.com`을 둡니다.
+4. Users 화면에서 해당 계정의 UID를 확인합니다.
+5. 앱의 `.env`에 `VITE_ADMIN_USER_ID=관리자_UID`를 둡니다.
 
-클라이언트 UI에서도 관리자 이메일을 확인하지만, 실제 작성·수정·삭제 권한은 위 RLS 정책이 통제합니다.
+클라이언트 UI에서도 관리자 UID를 확인하지만, 실제 작성·수정·삭제 권한은 위 RLS 정책이 통제합니다.
 
 ## GitHub Pages 배포 방법
 
@@ -120,7 +121,7 @@ using (auth.jwt() ->> 'email' = 'your-admin-email@example.com');
 3. 저장소 Secrets에 Supabase 환경변수를 등록합니다.
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_ADMIN_EMAIL`
+   - `VITE_ADMIN_USER_ID`
 4. Secrets를 추가한 뒤 Actions에서 workflow를 다시 실행하면 독후감 기능이 연결된 빌드가 배포됩니다.
 
 ## 독후감 기능

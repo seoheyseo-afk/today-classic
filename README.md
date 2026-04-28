@@ -1,0 +1,161 @@
+# 오늘의 고전
+
+오늘의 기분과 공기에 맞는 외국 고전소설 한 권을 추천해주는 모바일 우선 웹앱입니다. 8개의 짧은 질문에 답하면 메인 추천 1권과 함께 어울리는 책 2권을 보여줍니다.
+
+## 로컬 실행 방법
+
+```bash
+npm install
+npm run dev
+```
+
+빌드 확인:
+
+```bash
+npm run build
+npm run preview
+```
+
+## 환경변수 설정
+
+`.env.example`을 참고해 `.env`를 만듭니다.
+
+```bash
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your-public-anon-key
+VITE_ADMIN_EMAIL=seoheyseo@gmail.com
+```
+
+Supabase를 아직 연결하지 않아도 추천 기능은 동작합니다. 이 경우 독후감 저장과 관리자 로그인만 비활성 상태로 보입니다.
+
+## Supabase 테이블 생성 SQL
+
+Supabase SQL Editor에서 실행합니다.
+
+```sql
+create extension if not exists pgcrypto;
+
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  book_id text not null unique,
+  review_text text,
+  is_locked boolean default true,
+  updated_at timestamp with time zone default now(),
+  updated_by uuid references auth.users(id) on delete set null
+);
+
+create or replace function public.set_reviews_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists set_reviews_updated_at on public.reviews;
+
+create trigger set_reviews_updated_at
+before update on public.reviews
+for each row
+execute function public.set_reviews_updated_at();
+```
+
+## RLS 정책 설정 SQL
+
+관리자 이메일은 `seoheyseo@gmail.com` 하나만 허용합니다.
+
+```sql
+alter table public.reviews enable row level security;
+
+drop policy if exists "Anyone can read reviews" on public.reviews;
+drop policy if exists "Only admin can insert reviews" on public.reviews;
+drop policy if exists "Only admin can update reviews" on public.reviews;
+drop policy if exists "Only admin can delete reviews" on public.reviews;
+
+create policy "Anyone can read reviews"
+on public.reviews
+for select
+using (true);
+
+create policy "Only admin can insert reviews"
+on public.reviews
+for insert
+with check (
+  auth.jwt() ->> 'email' = 'seoheyseo@gmail.com'
+  and updated_by = auth.uid()
+);
+
+create policy "Only admin can update reviews"
+on public.reviews
+for update
+using (auth.jwt() ->> 'email' = 'seoheyseo@gmail.com')
+with check (
+  auth.jwt() ->> 'email' = 'seoheyseo@gmail.com'
+  and updated_by = auth.uid()
+);
+
+create policy "Only admin can delete reviews"
+on public.reviews
+for delete
+using (auth.jwt() ->> 'email' = 'seoheyseo@gmail.com');
+```
+
+## 관리자 이메일 설정 방법
+
+1. Supabase Dashboard에서 Authentication을 엽니다.
+2. `seoheyseo@gmail.com` 계정을 생성하거나 초대합니다.
+3. 해당 계정에 비밀번호를 설정합니다.
+4. 앱의 `.env`에 `VITE_ADMIN_EMAIL=seoheyseo@gmail.com`을 둡니다.
+
+클라이언트 UI에서도 관리자 이메일을 확인하지만, 실제 작성·수정·삭제 권한은 위 RLS 정책이 통제합니다.
+
+## GitHub Pages 배포 방법
+
+이 프로젝트는 GitHub Pages 배포를 위해 `vite.config.ts`에 `base: "./"`가 설정되어 있습니다. `.github/workflows/deploy.yml`도 포함되어 있습니다.
+
+1. 이 폴더 내용을 GitHub 저장소 루트로 올립니다.
+2. GitHub 저장소 Settings > Pages에서 Source를 `GitHub Actions`로 설정합니다.
+3. 저장소 Secrets 또는 Variables에 Supabase 환경변수를 등록합니다.
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_ADMIN_EMAIL`
+4. GitHub Actions의 Build 단계에서 환경변수가 필요하면 workflow의 Build step에 `env`를 추가합니다.
+
+예:
+
+```yaml
+- name: Build
+  run: npm run build
+  env:
+    VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+    VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    VITE_ADMIN_EMAIL: seoheyseo@gmail.com
+```
+
+## 독후감 기능
+
+- 독후감은 `reviews` 테이블에 책마다 하나씩 저장됩니다.
+- 결과 화면에는 독후감 카드가 항상 표시됩니다.
+- 독후감이 없으면 `아직 작성하지 않았습니다.`를 표시합니다.
+- 독후감이 있으면 기본적으로 잠긴 상태이며, 보기용 비밀번호는 `2325`입니다.
+- 힌트는 `힌트 보기`를 눌렀을 때만 표시됩니다.
+- 보기용 비밀번호는 형식적 잠금입니다. 실제 작성·수정·삭제 권한은 Supabase Auth와 RLS가 통제합니다.
+- 관리자 로그인 상태에서만 textarea 작성 UI와 저장/삭제 버튼이 표시됩니다.
+
+## 추천 로직
+
+- `src/data/questions.ts`의 답변 태그와 `src/data/books.ts`의 책 태그를 비교해 점수를 계산합니다.
+- 독서 밀도, 로맨스 선호, 관계 선호는 책의 난이도·속도·로맨스 수치에도 반영합니다.
+- 같은 답변이어도 날짜 기반 시드로 상위 후보 안에서 조금씩 다르게 고릅니다.
+- 최근 추천 기록은 localStorage에 저장합니다.
+- 최근 3일 안 추천된 책은 크게, 7일 안 추천된 책은 중간, 30일 안 추천된 책은 약하게 감점합니다.
+
+## 주요 파일
+
+- `src/data/books.ts`: 100권 책 데이터
+- `src/data/questions.ts`: 8개 질문과 선택지 태그
+- `src/lib/recommend.ts`: 추천 점수 계산과 최근 추천 기록
+- `src/lib/supabase.ts`: Supabase 클라이언트와 관리자 판별
+- `src/components`: 시작, 질문, 결과, 독후감 화면 컴포넌트

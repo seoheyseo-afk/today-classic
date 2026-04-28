@@ -86,20 +86,28 @@ const getAttributeScore = (book: Book, answers: AnswerMap) => {
   let score = 0;
 
   if (answers.density === "easy-start") {
-    if (book.difficulty <= 2) score += 7;
-    if (book.pace >= 3) score += 3;
+    if (book.difficulty <= 2) score += 14;
+    if (book.difficulty === 3 && (book.tags.includes("accessible") || book.tags.includes("short"))) score += 5;
+    if (book.difficulty >= 4) score -= 26;
+    if (book.pace >= 3) score += 4;
+    if (book.pace <= 2) score -= 6;
   }
   if (answers.density === "deep-easy") {
-    if (book.difficulty <= 3) score += 4;
+    if (book.difficulty <= 3) score += 8;
+    if (book.difficulty >= 5) score -= 16;
     if (book.darknessLevel >= 2 && book.darknessLevel <= 4) score += 2;
   }
-  if (answers.density === "eventful" && book.pace >= 4) score += 7;
+  if (answers.density === "eventful") {
+    if (book.pace >= 4) score += 9;
+    if (book.pace <= 2) score -= 12;
+  }
   if (answers.density === "slow-lasting") {
     if (book.difficulty >= 4) score += 5;
     if (book.pace <= 2) score += 4;
   }
   if (answers.density === "short-strong") {
-    if (book.tags.includes("short")) score += 8;
+    if (book.tags.includes("short")) score += 16;
+    if (!book.tags.includes("short")) score -= 12;
     if (book.darknessLevel >= 3 || book.tags.includes("sharp")) score += 3;
   }
 
@@ -115,6 +123,21 @@ const getAttributeScore = (book: Book, answers: AnswerMap) => {
   if (answers.want === "quiet-comfort" && book.darknessLevel <= 2) score += 3;
 
   return score;
+};
+
+const matchesDensityPreference = (book: Book, answers: AnswerMap) => {
+  switch (answers.density) {
+    case "easy-start":
+      return book.difficulty <= 2 || (book.difficulty === 3 && book.tags.includes("accessible"));
+    case "deep-easy":
+      return book.difficulty <= 4;
+    case "eventful":
+      return book.pace >= 3;
+    case "short-strong":
+      return book.tags.includes("short");
+    default:
+      return true;
+  }
 };
 
 const scoreBook = (book: Book, answerTags: Record<string, number>, answers: AnswerMap) => {
@@ -174,13 +197,16 @@ export const recommendBooks = (
     })
     .sort((a, b) => b.score - a.score);
 
-  const bestScore = scoredBooks[0]?.score ?? 0;
-  const candidatePool = scoredBooks
+  const densityMatchedBooks = scoredBooks.filter((book) => matchesDensityPreference(book, answers));
+  const mainPool = densityMatchedBooks.length >= 4 ? densityMatchedBooks : scoredBooks;
+  const bestScore = mainPool[0]?.score ?? 0;
+  const candidatePool = mainPool
     .filter((book) => book.score >= bestScore - 12)
     .slice(0, 10);
-  const main = weightedPick(candidatePool.length > 0 ? candidatePool : scoredBooks.slice(0, 8), random);
+  const main = weightedPick(candidatePool.length > 0 ? candidatePool : mainPool.slice(0, 8), random);
 
-  const companionPool = scoredBooks
+  const companionSource = densityMatchedBooks.length >= 4 ? densityMatchedBooks : scoredBooks;
+  const companionPool = companionSource
     .filter((book) => book.id !== main.id)
     .slice(0, 16)
     .sort(() => random() - 0.5);

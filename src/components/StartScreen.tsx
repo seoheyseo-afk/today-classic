@@ -6,7 +6,7 @@ export function StartScreen({ onStart }: StartScreenProps) {
   return (
     <section className="start-screen">
       <div className="brand-mark" aria-hidden="true">
-        오늘
+        <img src={`${import.meta.env.BASE_URL}icons/app-icon.svg`} alt="" />
       </div>
       <p className="eyebrow">작은 고전 추천 서비스</p>
       <h1>오늘의 고전</h1>

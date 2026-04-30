@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">오늘의 고전 앱 아이콘</title>
+  <desc id="desc">블루그레이 배경 위에 닫힌 책 한 권과 작은 책갈피가 있는 아이콘</desc>
+  <rect width="512" height="512" fill="#6F8796" />
+  <rect x="138" y="94" width="236" height="324" rx="31" fill="#435967" />
+  <rect x="157" y="114" width="198" height="284" rx="18" fill="#F7F5F0" />
+  <path d="M282 114h43v104l-21.5-18.5L282 218z" fill="#966F6F" />
+  <path
+    d="M202 136v244M232 360h88"
+    fill="none"
+    stroke="#435967"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+</svg>

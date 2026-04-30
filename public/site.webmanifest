@@ -1,0 +1,24 @@
+{
+  "name": "오늘의 고전",
+  "short_name": "오늘의 고전",
+  "description": "오늘의 기분과 공기에 맞는 외국 고전소설 한 권을 추천해주는 작은 서비스",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F5F0",
+  "theme_color": "#6F8796",
+  "icons": [
+    {
+      "src": "icons/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

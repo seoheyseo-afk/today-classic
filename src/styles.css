@@ -375,6 +375,18 @@ p {
   font-weight: 700;
 }
 
+.recovery-card {
+  padding: 24px 18px;
+}
+
+.recovery-link {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 8px 0;
+  color: var(--accent-dark);
+  font-size: 14px;
+}
+
 .hint-text,
 .soft-notice {
   margin-top: 14px;

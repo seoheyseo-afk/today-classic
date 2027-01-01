@@ -15,6 +15,7 @@ export function StartScreen({ onStart }: StartScreenProps) {
       <button className="primary-button wide" type="button" onClick={onStart}>
         추천받기
       </button>
+      <a className="recovery-link" href="?reset-password=1">작성 계정 비밀번호 재설정</a>
     </section>
   );
 }

@@ -122,6 +122,19 @@ using (auth.uid() = 'YOUR_ADMIN_USER_ID'::uuid);
 - GitHub Pages에서는 로컬 `.env` 변경이 반영되지 않습니다. GitHub Secret을 변경한 뒤 Actions의 `Deploy to GitHub Pages`를 다시 실행해야 합니다. 로컬에서는 `.env` 변경 후 개발 서버를 재시작합니다.
 - 로그인 후 작성 화면은 보이는데 저장이 실패하면 위 RLS 정책의 UID도 같은 작성 계정 UID인지 확인합니다.
 
+### 비밀번호 재설정
+
+1. Supabase Authentication > URL Configuration에서 Site URL을 `https://seoheyseo-afk.github.io/today-classic/`로 설정합니다.
+2. Redirect URLs에 `https://seoheyseo-afk.github.io/today-classic/?reset-password=1`을 추가합니다. 로컬 테스트 시에는 개발 서버의 같은 경로도 허용합니다.
+3. 앱 첫 화면의 `작성 계정 비밀번호 재설정` 또는 관리자 로그인 아래의 `비밀번호를 잊으셨나요?`를 누릅니다.
+4. 작성 계정 이메일을 입력하고 재설정 메일을 요청합니다. 가장 최근 메일의 링크를 열어 새 비밀번호를 두 번 입력한 뒤 저장합니다.
+
+재설정 메일을 받은 브라우저에서 바로 새 비밀번호를 입력할 수 있습니다. 추천 질문에 먼저 답할 필요는 없습니다. 유효한 작성 계정 세션이 있어야 비밀번호를 바꿀 수 있으며, 관리자 UID와 독후감 RLS 정책은 바꾸지 않습니다.
+
+등록되지 않은 이메일도 요청 성공으로 표시될 수 있습니다. 메일이 오지 않으면 주소와 스팸함을 확인하세요. 발송 제한이나 발송 권한 오류가 표시되면 Authentication의 메일/SMTP 설정을 확인합니다. `localhost` 또는 다른 사이트가 열리면 URL Configuration과 재설정 메일 템플릿의 링크를 확인한 뒤 새 메일을 요청합니다.
+
+구현 참고: [Supabase 비밀번호 재설정](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail), [리디렉션 URL 설정](https://supabase.com/docs/guides/auth/redirect-urls).
+
 ## GitHub Pages 배포 방법
 
 이 프로젝트는 GitHub Pages 배포를 위해 `vite.config.ts`에 `base: "./"`가 설정되어 있습니다. `.github/workflows/deploy.yml`도 포함되어 있습니다.

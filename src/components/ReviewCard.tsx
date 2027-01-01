@@ -264,6 +264,7 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
                   {saving ? "로그인 중…" : "로그인"}
                 </button>
               </form>
+              <a className="recovery-link" href="?reset-password=1">비밀번호를 잊으셨나요?</a>
             </details>
           )}
 

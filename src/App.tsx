@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { QuestionScreen } from "./components/QuestionScreen";
 import { ResultScreen } from "./components/ResultScreen";
 import { StartScreen } from "./components/StartScreen";
@@ -6,9 +6,7 @@ import { questions } from "./data/questions";
 import {
   clearSavedAnswers,
   loadRecentRecommendations,
-  loadSavedAnswers,
   recommendBooks,
-  saveAnswers,
   saveRecentRecommendation,
 } from "./lib/recommend";
 import type { AnswerMap, Recommendation } from "./types";
@@ -18,15 +16,28 @@ type Screen = "start" | "questions" | "result";
 function App() {
   const [screen, setScreen] = useState<Screen>("start");
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<AnswerMap>(() => loadSavedAnswers());
+  const [answers, setAnswers] = useState<AnswerMap>({});
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
 
   const currentQuestion = questions[currentIndex];
   const allAnswered = useMemo(() => questions.every((question) => answers[question.id]), [answers]);
 
+  useEffect(() => {
+    clearSavedAnswers();
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setAnswers({});
+      setRecommendation(null);
+      setCurrentIndex(0);
+      setScreen("start");
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   const handleStart = () => {
-    const firstUnansweredIndex = questions.findIndex((question) => !answers[question.id]);
-    setCurrentIndex(firstUnansweredIndex >= 0 ? firstUnansweredIndex : 0);
+    setAnswers({});
+    setCurrentIndex(0);
     setScreen("questions");
   };
 
@@ -36,7 +47,6 @@ function App() {
       [currentQuestion.id]: optionId,
     };
     setAnswers(nextAnswers);
-    saveAnswers(nextAnswers);
   };
 
   const handlePrevious = () => {
@@ -64,7 +74,6 @@ function App() {
   };
 
   const handleRestart = () => {
-    clearSavedAnswers();
     setAnswers({});
     setRecommendation(null);
     setCurrentIndex(0);

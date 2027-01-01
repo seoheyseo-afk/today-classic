@@ -259,22 +259,10 @@ export const saveRecentRecommendation = (bookId: string, todayKey = getLocalDate
   localStorage.setItem(RECENT_KEY, JSON.stringify(next));
 };
 
-export const loadSavedAnswers = (): AnswerMap => {
-  try {
-    const raw = localStorage.getItem(ANSWERS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as AnswerMap;
-    if (!parsed || typeof parsed !== "object") return {};
-    return parsed;
-  } catch {
-    return {};
-  }
-};
-
-export const saveAnswers = (answers: AnswerMap) => {
-  localStorage.setItem(ANSWERS_KEY, JSON.stringify(answers));
-};
-
 export const clearSavedAnswers = () => {
-  localStorage.removeItem(ANSWERS_KEY);
+  try {
+    localStorage.removeItem(ANSWERS_KEY);
+  } catch {
+    return;
+  }
 };

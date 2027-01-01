@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { isAdminUser, isSupabaseConfigured, supabase, type ReviewRow } from "../lib/supabase";
+import { getLoginErrorMessage, isAdminConfigured, isAdminUser, isSupabaseConfigured, supabase, type ReviewRow } from "../lib/supabase";
 
 type ReviewCardProps = {
   bookId: string;
@@ -63,10 +63,6 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
   useEffect(() => {
     if (!supabase) return;
 
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
-    });
-
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
@@ -88,32 +84,56 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || saving) return;
+
+    if (!isAdminConfigured) {
+      setError("작성 계정 설정이 완료되지 않았습니다. 사이트 관리자에게 문의해주세요.");
+      return;
+    }
 
     setSaving(true);
     setError("");
     setMessage("");
-    const { data, error: loginError } = await supabase.auth.signInWithPassword({
-      email,
-      password: loginPassword,
-    });
+    try {
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: loginPassword,
+      });
 
-    if (loginError) {
-      setError("로그인에 실패했습니다.");
-    } else if (!isAdminUser(data.user)) {
-      setError("관리자 계정만 독후감을 수정할 수 있습니다.");
-    } else {
-      setMessage("관리자로 로그인했습니다.");
-      setEmail("");
-      setLoginPassword("");
+      if (loginError) {
+        setError(getLoginErrorMessage(loginError));
+      } else {
+        setUser(data.user);
+        setLoginPassword("");
+        if (!isAdminUser(data.user)) {
+          setError("로그인은 성공했지만 독후감 작성 계정이 아닙니다. 작성 계정으로 다시 로그인해주세요.");
+        } else {
+          setMessage("관리자로 로그인했습니다.");
+          setEmail("");
+        }
+      }
+    } catch (loginError) {
+      setError(getLoginErrorMessage(loginError));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const handleSignOut = async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
-    setMessage("로그아웃했습니다.");
+    if (!supabase || saving) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) throw signOutError;
+      setUser(null);
+      setMessage("로그아웃했습니다.");
+    } catch {
+      setError("로그아웃하지 못했습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSave = async () => {
@@ -208,19 +228,25 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
 
       {supabase && (
         <div className="admin-section">
-          {isAdmin ? (
+          {!isAdminConfigured && (
+            <p className="soft-notice">작성 계정 설정이 완료되지 않았습니다. 사이트 관리자에게 문의해주세요.</p>
+          )}
+          {user && (
             <div className="admin-state">
-              <p className="muted-text">관리자로 로그인 중</p>
-              <button className="text-button" type="button" onClick={handleSignOut}>
+              <p className="muted-text">{isAdmin ? "관리자로 로그인 중" : "독후감 작성 권한이 없는 계정으로 로그인 중"}</p>
+              <button className="text-button" type="button" onClick={handleSignOut} disabled={saving}>
                 로그아웃
               </button>
             </div>
-          ) : (
+          )}
+          {!isAdmin && (
             <details>
               <summary>관리자 로그인</summary>
+              <p className="muted-text">독후감 작성 계정의 이메일과 비밀번호를 입력해주세요. 보기용 비밀번호와는 별개입니다.</p>
               <form className="login-form" onSubmit={handleLogin}>
                 <input
                   type="email"
+                  required
                   autoComplete="email"
                   placeholder="로그인 이메일"
                   value={email}
@@ -228,13 +254,14 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
                 />
                 <input
                   type="password"
+                  required
                   autoComplete="current-password"
                   placeholder="비밀번호"
                   value={loginPassword}
                   onChange={(event) => setLoginPassword(event.target.value)}
                 />
-                <button className="secondary-button compact" type="submit" disabled={saving}>
-                  로그인
+                <button className="secondary-button compact" type="submit" disabled={saving || !isAdminConfigured}>
+                  {saving ? "로그인 중…" : "로그인"}
                 </button>
               </form>
             </details>
@@ -267,8 +294,8 @@ export function ReviewCard({ bookId, bookTitle }: ReviewCardProps) {
         </div>
       )}
 
-      {error && <p className="error-text">{error}</p>}
-      {message && <p className="success-text">{message}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {message && <p className="success-text" role="status">{message}</p>}
     </article>
   );
 }

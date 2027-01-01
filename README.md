@@ -112,6 +112,16 @@ using (auth.uid() = 'YOUR_ADMIN_USER_ID'::uuid);
 
 클라이언트 UI에서도 관리자 UID를 확인하지만, 실제 작성·수정·삭제 권한은 위 RLS 정책이 통제합니다.
 
+### 관리자 로그인이 안 될 때
+
+- 보기용 비밀번호 `2325`는 독후감 열람에만 사용합니다. 작성하려면 Supabase Authentication에 등록한 계정의 이메일과 해당 계정의 비밀번호가 필요합니다.
+- `이메일 또는 비밀번호가 올바르지 않습니다`: Authentication > Users에서 계정 존재 여부를 확인합니다. 비밀번호를 모르면 해당 사용자의 비밀번호 재설정 절차를 진행합니다.
+- `이메일 인증이 완료되지 않았습니다`: 가입/초대 메일의 인증을 완료합니다. 초대 계정은 비밀번호도 설정해야 합니다.
+- `로그인은 성공했지만 독후감 작성 계정이 아닙니다`: Authentication > Users의 작성 계정 UID와 GitHub 저장소 Secret `VITE_ADMIN_USER_ID`를 비교합니다. 이전 `VITE_ADMIN_EMAIL` 설정은 사용하지 않습니다.
+- `작성 계정 설정이 완료되지 않았습니다`: `VITE_ADMIN_USER_ID`에 예시 값이 아닌 실제 작성 계정 UID를 넣습니다.
+- GitHub Pages에서는 로컬 `.env` 변경이 반영되지 않습니다. GitHub Secret을 변경한 뒤 Actions의 `Deploy to GitHub Pages`를 다시 실행해야 합니다. 로컬에서는 `.env` 변경 후 개발 서버를 재시작합니다.
+- 로그인 후 작성 화면은 보이는데 저장이 실패하면 위 RLS 정책의 UID도 같은 작성 계정 UID인지 확인합니다.
+
 ## GitHub Pages 배포 방법
 
 이 프로젝트는 GitHub Pages 배포를 위해 `vite.config.ts`에 `base: "./"`가 설정되어 있습니다. `.github/workflows/deploy.yml`도 포함되어 있습니다.
